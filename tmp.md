@@ -1,4 +1,4 @@
-```
+```Python
 
 class ProbPlotData(pd.Series):
     def __init__(self, data=None, index=None, dtype='float64', 
