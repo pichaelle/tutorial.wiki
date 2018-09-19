@@ -100,16 +100,15 @@ class ProbPlotData():
         return ax
 
 
-probPlotData = ProbPlotData(raw_data)
+items = ['A', 'B', 'C']
+raw_datas = {s: [np.random.normal(40, 0.2) for i in range(10000)] for s in items}
 
-probPlotData.head()
-
-probPlotData.set_spec(39.5, np.nan)
+probPlotDatas = ProbPlotData(raw_datas)
 
 fig = plt.figure(figsize=(12, 9))
 ax = fig.add_subplot(1,1,1)
 
-probPlotData.sigmaLevel = 2
-probPlotData.probplot(ax)
+probPlotDatas.set_spec('>', 39)
+probPlotDatas.probplot(ax=ax)
 
 ```
