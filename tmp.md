@@ -1,14 +1,28 @@
 ```Python
 
-class ProbPlotData(pd.Series):
+class ProbData(pd.Series):
+    def __init__(self, data=None, dtype='float64', name=None):
+        s = pd.Series(data, dtype=dtype)
+        s = s.sort_values()
+        _mean, _std = s.mean(), s.std()
+        n = len(s)
+        ppf = stats.norm.ppf([(i+0.5)/n for i in range(n)])
+        super().__init__(ppf, s.values, dtype=dtype, name=name)
+        self._mean = _mean
+        self._std = _std
+
+        
+class ProbPlotData():
     def __init__(self, data=None, index=None, dtype='float64', 
                  name=None, copy=False, fastpath=False, *args, **kwargs):
-        s = pd.Series(data, index, dtype, name, copy, fastpath)
-        s = s.sort_values()
-        ppf = stats.norm.ppf([(x+0.5)/len(s) for x in range(len(s))])
-        super().__init__(s.values, index=ppf)
-        self.sigmaLevel = 6
+        if isinstance(data, dict):
+            self.data = [ProbData(item, dtype=dtype, name=key) for key, item in data.items()]
+        else:
+            self.data = [ProbData(data, dtype=dtype, name=name)]
 
+        self.sigmaLevel = 6
+        self.set_spec(np.nan, np.nan)
+        
     @property
     def sigmaLevel(self):
         return self._sigmaLevel
@@ -48,15 +62,14 @@ class ProbPlotData(pd.Series):
                  fontsize=14, *args, **kwargs):
 
         yrange = self.sigmaLevel * np.array([-1, 1])
-        xrange = self.mean() + self.std() * yrange
-        self.fittedLine = pd.Series(yrange, xrange)
-
-        s = pd.Series(self.index, self.values)
-        s.plot(style=style, color=color, ax=ax, *args, **kwargs)
-        self.fittedLine.plot(color=color, ax=ax, linewidth=0.5)
+        for s in self.data:
+            s.plot(style=style, color=color, ax=ax, *args, **kwargs)
+            xrange = s._mean + s._std * yrange
+            fittedLine = pd.Series(yrange, xrange)
+            fittedLine.plot(color=color, ax=ax, linewidth=0.5)
 
         ymin, ymax = ax.get_ylim()
-        _ymin, _ymax = min(int(round(ymin)), -self.sigmaLevel), max(int(round(ymax)), self.sigmaLevel)
+#         _ymin, _ymax = min(int(round(ymin)), -self.sigmaLevel), max(int(round(ymax)), self.sigmaLevel)
 
         self.spec_min.plot(color=self.specLineColor, linewidth=self.specLineWidth, ax=ax)
         self.spec_max.plot(color=self.specLineColor, linewidth=self.specLineWidth, ax=ax)
@@ -67,14 +80,14 @@ class ProbPlotData(pd.Series):
         ax.tick_params(labelleft=False)
         ax.tick_params(which='both', width=0)
 
-        _dy = stats.norm.cdf(range(-_ymin, _ymax+1))
+        _dy = stats.norm.cdf(range(-ymin, ymax+1))
         dy=stats.norm.ppf(_dy, loc=0, scale=1)
 
         ax.hlines(dy, xmin, xmax, color='grey', linewidth=0.5)
-        plt.vlines(ax.get_xticks(), ymin, ymax, color='grey', linewidth=0.5)
+        ax.vlines(ax.get_xticks(), ymin, ymax, color='grey', linewidth=0.5)
 
-        ax.set_xlim([xmin,xmax])
-        ax.set_ylim([ymin,ymax])
+        ax.set_xlim([xmin, xmax])
+        ax.set_ylim([ymin, ymax])
 
         for i in ax.get_xticks()[1:-1]:
             plt.text(float(i), ymin-0.1, f'{round(i, 10)}', 
