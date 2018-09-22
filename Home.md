@@ -5,3 +5,5 @@ Welcome to the tutorial wiki!
 [[管理図]]
 
 [[tmp]]
+
+[[universal color]]
